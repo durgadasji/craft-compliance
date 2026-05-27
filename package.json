@@ -1,0 +1,31 @@
+{
+  "name": "craft-compliance",
+  "version": "0.1.0",
+  "description": "Compliance validator and JSON Schema for the CRAFT evaluation chain legibility standard",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": {
+    "craft-validate": "./dist/index.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "validate": "node dist/index.js"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0"
+  },
+  "keywords": [
+    "craft",
+    "oracle",
+    "specification",
+    "compliance",
+    "evaluation-chain",
+    "blockchain"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/durgadasji/craft-compliance"
+  }
+}
