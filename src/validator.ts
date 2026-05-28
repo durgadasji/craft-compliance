@@ -39,8 +39,8 @@ function checkCondition1(spec: CraftSpecification): ConditionResult {
   if (!ctx.decision_statement?.trim()) {
     findings.push("Decision statement is absent or empty");
   }
-  if (!ctx.consuming_contracts?.length) {
-    findings.push("No consuming contracts declared");
+  if (!ctx.consuming_systems?.length) {
+    findings.push("No consuming systems declared");
   }
   if (!ctx.falsifiability_statement?.trim()) {
     findings.push("Falsifiability statement is absent: the decision context cannot be tested against reality");
@@ -97,11 +97,11 @@ function checkCondition3(spec: CraftSpecification): ConditionResult {
     findings.push("Failure handling procedure is absent");
   }
 
-  // Requirement 3.5: adversarial robustness conditions
-  if (!instruments.adversarial_robustness_conditions?.length) {
-    findings.push("No adversarial robustness conditions declared (Requirement 3.5): this is the primary surface exploited by flash loan and price manipulation oracle attacks");
+  // Requirement 3.5: adversarial conditions
+  if (!instruments.adversarial_conditions?.length) {
+    findings.push("No adversarial conditions declared (Requirement 3.5): the specification cannot pass the adversarial gate");
   } else {
-    for (const arc of instruments.adversarial_robustness_conditions) {
+    for (const arc of instruments.adversarial_conditions) {
       if (!arc.rejection_trigger?.trim()) {
         findings.push(`Adversarial robustness condition "${arc.condition_id}" has no rejection trigger: condition cannot produce rejections and does not satisfy the adversarial gate`);
       }
@@ -144,7 +144,7 @@ function checkCondition5(spec: CraftSpecification): ConditionResult {
     findings.push("No output-to-state mappings declared");
   }
   if (!logic.permitted_input_range?.trim()) {
-    findings.push("Permitted input range is absent: implicit specification gap (the Mango Markets defense surface)");
+    findings.push("Permitted input range is absent: implicit specification gap leaves the design boundary unstated");
   }
   if (!logic.prohibited_inputs?.length) {
     findings.push("No prohibited inputs declared: decision logic has no explicit exclusion boundary");
@@ -194,7 +194,7 @@ function checkCondition6(spec: CraftSpecification): ConditionResult {
 // The adversarial gate checks whether the specification can produce rejections.
 // A specification that accepts all inputs under all conditions is not genuinely falsifiable.
 function checkAdversarialGate(spec: CraftSpecification): "pass" | "fail" | "not-evaluated" {
-  const arcs = spec.condition_3_measurement_instruments?.adversarial_robustness_conditions;
+  const arcs = spec.condition_3_measurement_instruments?.adversarial_conditions;
   const thresholds = spec.condition_4_evaluation_criteria?.acceptance_thresholds;
   const prohibitedInputs = spec.condition_5_decision_logic?.prohibited_inputs;
 

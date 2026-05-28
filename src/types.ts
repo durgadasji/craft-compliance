@@ -10,10 +10,10 @@ export interface CraftAttestation {
 
 export interface Condition1DecisionContext {
   decision_statement: string;
-  consuming_contracts: string[];
+  consuming_systems: string[];
   decision_requirements: string;
   falsifiability_statement: string;
-  composable_scope_boundary?: string;
+  scope_boundary?: string;
 }
 
 export interface Condition2Ontology {
@@ -32,17 +32,17 @@ export interface Condition3MeasurementInstruments {
   data_sources: DataSource[];
   collection_protocol: string;
   failure_handling: string;
-  adversarial_robustness_conditions: AdversarialRobustnessCondition[];
+  adversarial_conditions: AdversarialCondition[];
 }
 
 export interface DataSource {
   source_id: string;
   source_type: string;
   known_limitations: string;
-  instrument_validity_basis: string;
+  construct_validity_basis: string;
 }
 
-export interface AdversarialRobustnessCondition {
+export interface AdversarialCondition {
   condition_id: string;
   description: string;
   minimum_threshold: string;
@@ -76,8 +76,8 @@ export interface Condition5DecisionLogic {
 }
 
 export interface OutputMapping {
-  oracle_output_field: string;
-  contract_state_change: string;
+  output_field: string;
+  consuming_system_effect: string;
   mapping_rationale: string;
 }
 
@@ -98,7 +98,7 @@ export interface CraftSpecification {
   specification_id: string;
   specification_version: string;
   created_at: string;
-  domain: "oracle" | "grants" | "general";
+  domain: string;
   attestation: CraftAttestation;
   condition_1_decision_context: Condition1DecisionContext;
   condition_2_ontology: Condition2Ontology;

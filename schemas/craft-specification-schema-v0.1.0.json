@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "craft-specification-schema-v0.1.0",
   "title": "CRAFT Specification Schema",
-  "description": "Machine-readable format for CRAFT-compliant specification documents. CRAFT (Chains Reveal Attested Falsifiable Truth) requires six conditions to hold simultaneously before any evaluation chain can be considered reliable for decisions.",
+  "description": "Machine-readable format for CRAFT-compliant specification documents. CRAFT (Chains Reveal Attested Falsifiable Truth) is a domain-agnostic standard requiring six conditions to hold simultaneously before any evaluation chain can be considered reliable for decisions. Domain applications (oracle, grants, and others) profile or extend this base schema with domain-specific requirements.",
   "version": "0.1.0",
   "type": "object",
   "required": [
@@ -22,7 +22,7 @@
   "properties": {
     "schema_version": {
       "type": "string",
-      "description": "Version of this schema used to validate the document",
+      "description": "Version of this base schema used to validate the document",
       "const": "0.1.0"
     },
     "specification_id": {
@@ -36,17 +36,25 @@
     "created_at": {
       "type": "string",
       "format": "date-time",
-      "description": "ISO 8601 timestamp of initial specification creation"
+      "description": "ISO 8601 timestamp of initial specification creation. Must precede data collection start."
     },
     "domain": {
       "type": "string",
-      "enum": ["oracle", "grants", "general"],
-      "description": "Domain application this specification targets"
+      "description": "Domain application this specification targets. The base schema does not constrain domain values; domain-specific schemas may add their own enum constraints. Examples: oracle, grants, rlhf, esg, hiring."
+    },
+    "domain_application_schema": {
+      "type": "string",
+      "description": "Optional URI of the domain-specific schema that profiles or extends this base schema. When present, the document should also validate against that schema."
     },
     "attestation": {
       "type": "object",
-      "description": "Independent attestation record. The attesting party must be independent of the deploying organization.",
-      "required": ["attested_by", "attested_at", "attester_independence_statement", "attestation_scope"],
+      "description": "Independent attestation record. The attesting party must be independent of the deploying organization and have no outcome dependency on the evaluation results.",
+      "required": [
+        "attested_by",
+        "attested_at",
+        "attester_independence_statement",
+        "attestation_scope"
+      ],
       "properties": {
         "attested_by": {
           "type": "string",
@@ -63,22 +71,31 @@
         "attestation_scope": {
           "type": "string",
           "description": "What the attesting party reviewed and confirmed"
+        },
+        "authority_structure_assessment": {
+          "type": "string",
+          "description": "Optional assessment of the evaluation chain's authority structure. An evaluation chain where a single party controls criteria definition without institutional checks is predictively vulnerable to definitional gaming regardless of domain."
         }
       }
     },
     "condition_1_decision_context": {
       "type": "object",
-      "description": "Condition 1: What decision does this evaluation chain support, and what does that decision require? This condition is prior to all others. Everything else is specified in relation to it.",
-      "required": ["decision_statement", "consuming_contracts", "decision_requirements", "falsifiability_statement"],
+      "description": "Condition 1 (Decision Context Specification): What decision does this evaluation chain support, and what does that decision require? This condition is prior to all others. Everything else is specified in relation to it. A chain built before its decision context is specified optimizes for internal coherence rather than for the decisions it is meant to inform.",
+      "required": [
+        "decision_statement",
+        "consuming_systems",
+        "decision_requirements",
+        "falsifiability_statement"
+      ],
       "properties": {
         "decision_statement": {
           "type": "string",
           "description": "Plain-language statement of the decision this evaluation chain is designed to support"
         },
-        "consuming_contracts": {
+        "consuming_systems": {
           "type": "array",
           "items": { "type": "string" },
-          "description": "Addresses or identifiers of contracts that consume this oracle's output"
+          "description": "Identifiers of the systems, contracts, processes, or actors that consume this evaluation chain's output to make decisions"
         },
         "decision_requirements": {
           "type": "string",
@@ -86,34 +103,46 @@
         },
         "falsifiability_statement": {
           "type": "string",
-          "description": "What would constitute evidence that this evaluation chain has failed to serve its decision context"
+          "description": "What would constitute evidence that this evaluation chain has failed to serve its decision context. A decision context without a falsifiability statement is not genuinely constrained."
         },
-        "composable_scope_boundary": {
+        "scope_boundary": {
           "type": "string",
-          "description": "The boundary of composable interactions this decision context is designed to operate within. Interactions outside this boundary are not covered by this specification."
+          "description": "The boundary of interactions and use cases this decision context is designed to cover. Interactions outside this boundary are not addressed by this specification. Absent scope boundary leaves the design intent unstated and makes implicit-specification-gap defenses available."
         }
       }
     },
     "condition_2_ontology": {
       "type": "object",
-      "description": "Condition 2: What does this oracle claim to measure? Constructs must be operationally defined and derived from Condition 1.",
-      "required": ["constructs", "exclusions", "ontology_version"],
+      "description": "Condition 2 (Ontology Specification): What does this evaluation chain claim to measure? Constructs must be operationally defined and derived from Condition 1. An ontology constructed without reference to a specified decision context produces measurement of the wrong things.",
+      "required": [
+        "constructs",
+        "exclusions",
+        "ontology_version"
+      ],
       "properties": {
         "constructs": {
           "type": "array",
           "minItems": 1,
+          "description": "The constructs this evaluation chain claims to measure",
           "items": {
             "type": "object",
-            "required": ["name", "operational_definition", "derived_from_condition_1"],
+            "required": [
+              "name",
+              "operational_definition",
+              "derived_from_condition_1"
+            ],
             "properties": {
-              "name": { "type": "string" },
+              "name": {
+                "type": "string",
+                "description": "Name of the construct"
+              },
               "operational_definition": {
                 "type": "string",
-                "description": "Definition precise enough to determine whether any given data point falls within or outside this construct"
+                "description": "Definition precise enough to determine whether any given data point falls within or outside this construct. A label without an operational definition is not a construct."
               },
               "derived_from_condition_1": {
                 "type": "string",
-                "description": "How this construct is required by the decision context specified in Condition 1"
+                "description": "How this construct is required by the decision context specified in Condition 1. Constructs not traceable to Condition 1 measure something other than what the decision requires."
               }
             }
           }
@@ -121,32 +150,50 @@
         "exclusions": {
           "type": "array",
           "items": { "type": "string" },
-          "description": "Explicit list of what this ontology does NOT cover. Absent exclusions leave the ontology boundary undefined."
+          "description": "Explicit list of what this ontology does not cover. Absent exclusions leave the construct boundary undefined, enabling folk ontology interpretations."
         },
-        "ontology_version": { "type": "string" }
+        "ontology_version": {
+          "type": "string"
+        }
       }
     },
     "condition_3_measurement_instruments": {
       "type": "object",
-      "description": "Condition 3: How is raw data collected, and does the instrument satisfy adversarial robustness conditions? Requirement 3.5 (adversarial robustness conditions) is the primary surface exploited by flash loan and price manipulation attacks.",
-      "required": ["data_sources", "collection_protocol", "failure_handling", "adversarial_robustness_conditions"],
+      "description": "Condition 3 (Measurement Instrument Specification): How is raw data collected, and does the instrument actually measure the constructs specified in Condition 2? Instrument assumptions must derive from the ontology. Requirement 3.5 requires that adversarial conditions be explicitly declared: minimum conditions the instrument must satisfy to resist coordinated gaming.",
+      "required": [
+        "data_sources",
+        "collection_protocol",
+        "failure_handling",
+        "adversarial_conditions"
+      ],
       "properties": {
         "data_sources": {
           "type": "array",
           "minItems": 1,
+          "description": "Sources from which raw data is collected",
           "items": {
             "type": "object",
-            "required": ["source_id", "source_type", "known_limitations", "instrument_validity_basis"],
+            "required": [
+              "source_id",
+              "source_type",
+              "known_limitations",
+              "construct_validity_basis"
+            ],
             "properties": {
-              "source_id": { "type": "string" },
-              "source_type": { "type": "string" },
+              "source_id": {
+                "type": "string"
+              },
+              "source_type": {
+                "type": "string",
+                "description": "Type of data source"
+              },
               "known_limitations": {
                 "type": "string",
-                "description": "Documented limitations of this source relevant to adversarial conditions"
+                "description": "Documented limitations of this source relevant to adversarial conditions and construct validity"
               },
-              "instrument_validity_basis": {
+              "construct_validity_basis": {
                 "type": "string",
-                "description": "Why this source is valid for measuring the constructs in Condition 2"
+                "description": "Why this source is a valid instrument for measuring the constructs declared in Condition 2"
               }
             }
           }
@@ -159,26 +206,33 @@
           "type": "string",
           "description": "Procedure when a data source fails or produces anomalous output"
         },
-        "adversarial_robustness_conditions": {
+        "adversarial_conditions": {
           "type": "array",
-          "description": "Requirement 3.5: Minimum conditions the instrument must satisfy to resist coordinated manipulation. A specification with no adversarial robustness conditions cannot pass the adversarial gate.",
+          "description": "Requirement 3.5: Minimum conditions the instrument must satisfy to resist coordinated gaming or manipulation. A specification with no adversarial conditions cannot pass the adversarial gate. The specific form of gaming varies by domain; the requirement to declare resistance conditions does not.",
           "minItems": 1,
           "items": {
             "type": "object",
-            "required": ["condition_id", "description", "minimum_threshold", "rejection_trigger"],
+            "required": [
+              "condition_id",
+              "description",
+              "minimum_threshold",
+              "rejection_trigger"
+            ],
             "properties": {
-              "condition_id": { "type": "string" },
+              "condition_id": {
+                "type": "string"
+              },
               "description": {
                 "type": "string",
-                "description": "What adversarial condition this guards against"
+                "description": "What adversarial or gaming condition this guards against"
               },
               "minimum_threshold": {
                 "type": "string",
-                "description": "The minimum value or condition that must be met"
+                "description": "The minimum value or condition that must be met for the instrument to be considered valid under this adversarial condition"
               },
               "rejection_trigger": {
                 "type": "string",
-                "description": "What causes a data point to be rejected under this condition. A condition with no rejection trigger does not satisfy Requirement 3.5."
+                "description": "What causes a data point to be rejected under this condition. A condition with no rejection trigger cannot produce rejections and does not satisfy Requirement 3.5."
               }
             }
           }
@@ -187,25 +241,39 @@
     },
     "condition_4_evaluation_criteria": {
       "type": "object",
-      "description": "Condition 4: What thresholds and rules govern acceptance or rejection? These must be pre-specified before data collection begins. Criteria written after observation are impressionistic.",
-      "required": ["acceptance_thresholds", "anomaly_detection_rules", "pre_specification_date"],
+      "description": "Condition 4 (Evaluation Criteria Specification): What thresholds and rules govern acceptance or rejection? These must be pre-specified before data collection begins. Criteria written after observation are impressionistic: they are adjusted to observed data rather than derived from the ontology.",
+      "required": [
+        "acceptance_thresholds",
+        "anomaly_detection_rules",
+        "pre_specification_date"
+      ],
       "properties": {
         "acceptance_thresholds": {
           "type": "array",
           "minItems": 1,
           "items": {
             "type": "object",
-            "required": ["field", "operator", "value", "rationale"],
+            "required": [
+              "field",
+              "operator",
+              "value",
+              "rationale"
+            ],
             "properties": {
-              "field": { "type": "string" },
+              "field": {
+                "type": "string",
+                "description": "Field or measurement this threshold applies to"
+              },
               "operator": {
                 "type": "string",
                 "enum": ["gt", "gte", "lt", "lte", "eq", "neq", "in", "not_in"]
               },
-              "value": {},
+              "value": {
+                "description": "Threshold value"
+              },
               "rationale": {
                 "type": "string",
-                "description": "Why this threshold was chosen, derived from Condition 2 ontology"
+                "description": "Why this threshold was chosen, derived from the Condition 2 ontology. A threshold without a rationale is not derived from the ontology."
               }
             }
           }
@@ -214,7 +282,11 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["rule_id", "description", "action"],
+            "required": [
+              "rule_id",
+              "description",
+              "action"
+            ],
             "properties": {
               "rule_id": { "type": "string" },
               "description": { "type": "string" },
@@ -228,63 +300,93 @@
         "pre_specification_date": {
           "type": "string",
           "format": "date",
-          "description": "Date on which these criteria were finalized. Must precede data collection start date."
+          "description": "Date on which these criteria were finalized. Must precede data collection start date. Criteria finalized after collection begins are impressionistic."
         }
       }
     },
     "condition_5_decision_logic": {
       "type": "object",
-      "description": "Condition 5: What does the oracle output produce in consuming contracts? The mapping must be explicit. An implicit specification gap here is the surface the Mango Markets defense exploited.",
-      "required": ["output_mapping", "permitted_input_range", "prohibited_inputs", "logic_version"],
+      "description": "Condition 5 (Decision Logic Declaration): What does this evaluation chain's output produce in consuming systems? The mapping must be explicit before evaluation begins. An implicit specification gap here makes it impossible to demonstrate that any particular input or behavior is prohibited.",
+      "required": [
+        "output_mapping",
+        "permitted_input_range",
+        "prohibited_inputs",
+        "logic_version"
+      ],
       "properties": {
         "output_mapping": {
           "type": "array",
           "minItems": 1,
           "items": {
             "type": "object",
-            "required": ["oracle_output_field", "contract_state_change", "mapping_rationale"],
+            "required": [
+              "output_field",
+              "consuming_system_effect",
+              "mapping_rationale"
+            ],
             "properties": {
-              "oracle_output_field": { "type": "string" },
-              "contract_state_change": {
+              "output_field": {
                 "type": "string",
-                "description": "Explicit declaration of what contract state changes when this output is consumed"
+                "description": "Field produced by this evaluation chain"
               },
-              "mapping_rationale": { "type": "string" }
+              "consuming_system_effect": {
+                "type": "string",
+                "description": "Explicit declaration of what happens in consuming systems when this output is received"
+              },
+              "mapping_rationale": {
+                "type": "string"
+              }
             }
           }
         },
         "permitted_input_range": {
           "type": "string",
-          "description": "The range of inputs this decision logic is designed to handle. Inputs outside this range are not covered by this specification."
+          "description": "The range of inputs this decision logic is designed to handle. Inputs outside this range are not covered by this specification. An absent permitted input range leaves the design boundary unstated."
         },
         "prohibited_inputs": {
           "type": "array",
           "items": { "type": "string" },
-          "description": "Explicit list of inputs prohibited from use in this decision logic. Absent prohibited inputs leave the design boundary unstated."
+          "description": "Explicit list of inputs prohibited from use in this decision logic. Absent prohibited inputs leave no declared exclusion boundary, making implicit-specification-gap arguments available to actors exploiting the gap."
         },
-        "logic_version": { "type": "string" }
+        "logic_version": {
+          "type": "string"
+        }
       }
     },
     "condition_6_feedback_protocol": {
       "type": "object",
-      "description": "Condition 6: When oracle data proves wrong, how does that signal propagate back through every prior condition? Without propagation, the chain cannot correct itself.",
-      "required": ["error_signal_mechanism", "propagation_targets", "dispute_procedure", "lifecycle_persistence_commitment"],
+      "description": "Condition 6 (Feedback Protocol): When evaluation output proves wrong, how does that finding propagate back through every prior condition? Without full propagation, the evaluation chain cannot correct systematic errors at their source. A feedback mechanism that exists nominally but produces no genuine re-evaluation at prior stages satisfies the letter of this condition without its purpose.",
+      "required": [
+        "error_signal_mechanism",
+        "propagation_targets",
+        "dispute_procedure",
+        "lifecycle_persistence_commitment"
+      ],
       "properties": {
         "error_signal_mechanism": {
           "type": "string",
-          "description": "How consuming contracts signal oracle failure"
+          "description": "How consuming systems signal that evaluation output has proven wrong"
         },
         "propagation_targets": {
           "type": "array",
-          "description": "Each prior condition must be a named propagation target.",
+          "description": "Each of the five prior conditions must be a named propagation target. A feedback mechanism that cannot reach Condition 1 cannot correct a wrong decision context.",
           "minItems": 5,
           "items": {
             "type": "object",
-            "required": ["condition", "propagation_procedure"],
+            "required": [
+              "condition",
+              "propagation_procedure"
+            ],
             "properties": {
               "condition": {
                 "type": "string",
-                "enum": ["condition_1", "condition_2", "condition_3", "condition_4", "condition_5"]
+                "enum": [
+                  "condition_1",
+                  "condition_2",
+                  "condition_3",
+                  "condition_4",
+                  "condition_5"
+                ]
               },
               "propagation_procedure": {
                 "type": "string",
@@ -295,11 +397,11 @@
         },
         "dispute_procedure": {
           "type": "string",
-          "description": "How disputes about oracle output are raised and resolved"
+          "description": "How disputes about evaluation output are raised and resolved"
         },
         "lifecycle_persistence_commitment": {
           "type": "string",
-          "description": "Commitment that this feedback mechanism persists through upgrades, redeployments, and protocol changes. Absent commitment produces counterfeit links after redeployment."
+          "description": "Commitment that this feedback mechanism persists through upgrades, redeployments, migrations, and organizational changes. A feedback mechanism absent from the post-upgrade state produces a counterfeit link: it appears in the compliance history while no longer operative."
         }
       }
     }

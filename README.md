@@ -30,7 +30,7 @@ This repository contains:
 2. **Ontology Specification**: What does it claim to measure?
 3. **Measurement Instrument Specification**: How is data collected, and does it satisfy adversarial robustness conditions? (Requirement 3.5 is the surface exploited by flash loan and price manipulation oracle attacks.)
 4. **Evaluation Criteria Specification**: What thresholds govern acceptance or rejection, pre-specified before data collection?
-5. **Decision Logic Declaration**: What does the output produce in consuming contracts?
+5. **Decision Logic Declaration**: What does the output produce in consuming systems or downstream processes?
 6. **Feedback Protocol**: When data proves wrong, how does that signal propagate back through every prior condition?
 
 A data pipeline satisfying all six conditions is a CRAFT-compliant evaluation chain.
