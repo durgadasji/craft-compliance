@@ -1,7 +1,7 @@
 {
-  "name": "craft-compliance",
-  "version": "0.1.0",
-  "description": "Compliance validator and JSON Schema for the CRAFT evaluation chain legibility standard",
+  "name": "craft-conformance",
+  "version": "0.2.0",
+  "description": "Conformance validator and JSON Schema for the CRAFT evaluation chain legibility standard",
   "license": "Apache-2.0",
   "type": "module",
   "bin": {
@@ -21,12 +21,12 @@
     "craft",
     "evaluation-chain",
     "specification",
-    "compliance",
+    "conformance",
     "data-quality",
     "open-standards"
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/durgadasji/craft-compliance"
+    "url": "https://github.com/durgadasji/craft-conformance"
   }
 }
